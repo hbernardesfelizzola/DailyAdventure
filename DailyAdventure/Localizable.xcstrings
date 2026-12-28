@@ -1462,22 +1462,6 @@
         }
       }
     },
-    "Main" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Main"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Principal"
-          }
-        }
-      }
-    },
     "Main quest" : {
       "localizations" : {
         "en" : {
@@ -1743,13 +1727,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Review your day and complete your quests."
+            "value" : "Take a moment to look back on your day."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revise seu dia e conclua suas missões."
+            "value" : "Tire um momento para olhar como foi o seu dia."
           }
         }
       }
@@ -3761,6 +3745,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Todas as missões concluídas em todos eles."
+          }
+        }
+      }
+    },
+    "Evening jog" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrida no fim do dia"
+          }
+        }
+      }
+    },
+    "Finish the first chapter" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar o primeiro capítulo"
+          }
+        }
+      }
+    },
+    "Quest progress" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progresso das missões"
+          }
+        }
+      }
+    },
+    "Today's adventure" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aventura de hoje"
+          }
+        }
+      }
+    },
+    "Today's quests on your Lock Screen." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As missões de hoje na sua Tela Bloqueada."
+          }
+        }
+      }
+    },
+    "Weekly team report" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relatório semanal da equipe"
+          }
+        }
+      }
+    },
+    "Your daily adventure and quests at a glance." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua aventura do dia e suas missões num relance."
+          }
+        }
+      }
+    },
+    "+ %lld more" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+ %lld more"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+ %lld more"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+ %lld outra"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+ %lld outras"
+                }
+              }
+            }
           }
         }
       }

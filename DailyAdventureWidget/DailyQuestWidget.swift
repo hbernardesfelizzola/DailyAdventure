@@ -2,12 +2,13 @@
 //  DailyQuestWidget.swift
 //  DailyAdventureWidget
 //
-//  Small: lembrete de quest por categoria.
-//  Medium: lista de quests + donut por categoria (espelho do DrawingProgressView).
+//  Widgets da tela de início, no visual da Today:
+//  - Small: a quest em destaque e o anel do dia.
+//  - Medium: aventura do dia + missões secundárias e o anel do dia.
+//
 
 import WidgetKit
 import SwiftUI
-import Charts
 
 struct DailyQuestWidget: Widget {
     let kind = "DailyQuestWidget"
@@ -16,8 +17,8 @@ struct DailyQuestWidget: Widget {
         StaticConfiguration(kind: kind, provider: DailyAdventureProvider()) { entry in
             DailyQuestWidgetView(entry: entry)
         }
-        .configurationDisplayName("Today's Quest")
-        .description("Your main quest and progress at a glance.")
+        .configurationDisplayName("Today's adventure")
+        .description("Your daily adventure and quests at a glance.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -32,267 +33,158 @@ struct DailyQuestWidgetView: View {
         Group {
             switch family {
             case .systemMedium: MediumQuestView(entry: entry)
-            default:            SmallReminderView(entry: entry)
+            default:            SmallQuestView(entry: entry)
             }
         }
         .containerBackground(for: .widget) { WidgetBackground() }
         .dynamicTypeSize(.xSmall ... .xLarge)
+        .widgetURL(URL(string: "dailyadventure://today"))
     }
 }
 
-// MARK: - Small: Reminder
+/// Fonte serifada da aventura do dia, em tamanho de widget.
+private extension Font {
+    static let widgetQuest = Font.serif(.headline, weight: .semibold)
+    static let widgetTitle = Font.serif(.title3, weight: .bold)
+}
 
-struct SmallReminderView: View {
+// MARK: - Small
+
+struct SmallQuestView: View {
     let entry: DailyAdventureEntry
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-
-            HStack(spacing: 6) {
-                Image(systemName: "bell.fill")
-                    .font(.caption.bold())
-                    .foregroundStyle(headerAccentColor)
-                Text("REMINDER")
-                    .font(.system(.caption, design: .rounded).bold())
-                    .foregroundStyle(headerAccentColor)
-                    .tracking(1)
+            HStack(alignment: .top) {
+                WidgetDateLabel(date: entry.date, compact: true)
+                Spacer(minLength: 4)
+                if entry.phase != .empty {
+                    WidgetDayRing(entry: entry, size: 40)
+                }
             }
 
-            Spacer(minLength: 12)
+            Spacer(minLength: 6)
 
-            if let reminder = entry.reminderQuest {
-                reminderContent(title: reminder.title, category: reminder.category)
-            } else if entry.totalCount == 0 {
-                emptyContent
-            } else {
-                allDoneContent
+            switch entry.phase {
+            case .empty:
+                Text("What's today's adventure?")
+                    .font(.widgetTitle)
+                    .foregroundStyle(Theme.ink)
+                    .minimumScaleFactor(0.8)
+            case .complete:
+                Text("Day complete.")
+                    .font(.widgetTitle)
+                    .foregroundStyle(Theme.ink)
+            case .inProgress:
+                if let spotlight = entry.spotlight {
+                    VStack(alignment: .leading, spacing: 4) {
+                        questTag(for: spotlight.category)
+                        Text(verbatim: spotlight.title)
+                            .font(.widgetQuest)
+                            .foregroundStyle(Theme.ink)
+                            .lineLimit(3)
+                            .minimumScaleFactor(0.85)
+                    }
+                }
             }
-
-            Spacer(minLength: 0)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .widgetURL(URL(string: "dailyadventure://today"))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private var headerAccentColor: Color {
-        if let reminder = entry.reminderQuest {
-            return reminder.category?.color ?? Theme.titleDenim
-        }
-        return entry.totalCount == 0 ? Theme.titleDenim : Theme.goldComplete
-    }
-
-    // Categoria encontrada: mostra ícone + nome da categoria + título da quest
-    private func reminderContent(title: String, category: QuestCategory?) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 9) {
-                categoryCircle(icon: category?.icon ?? "star.fill",
-                               color: category?.color ?? Theme.titleDenim)
-                Text(category?.rawValue ?? "Main Quest")
-                    .font(.caption2)
-                    .foregroundStyle(category?.color ?? Theme.titleDenim)
-            }
-            Text(title)
-                .font(.subheadline.bold())
-                .foregroundStyle(Color.primary)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var allDoneContent: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            categoryCircle(icon: "star.fill", color: Theme.goldComplete)
-            Text("All done\ntoday!")
-                .font(.subheadline.bold())
-                .foregroundStyle(Color.primary)
-        }
-    }
-
-    private var emptyContent: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Image(systemName: "scroll")
-                .font(.title2)
-                .foregroundStyle(Theme.titleDenim.opacity(0.3))
-            Text("No adventure\nset today")
-                .font(.subheadline.bold())
-                .foregroundStyle(Theme.titleDenim)
-        }
-    }
-
-    private func categoryCircle(icon: String, color: Color) -> some View {
-        ZStack {
-            Circle()
-                .fill(color.opacity(0.2))
-                .frame(width: 40, height: 40)
-            Image(systemName: icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(color)
+    @ViewBuilder
+    private func questTag(for category: QuestCategory?) -> some View {
+        if let category {
+            Label(category.localizedName, systemImage: category.icon)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(category.labelColor)
+                .labelStyle(.titleAndIcon)
+        } else {
+            Label("Main quest", systemImage: Theme.Icons.mainQuest)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Theme.accent)
         }
     }
 }
 
-// MARK: - Medium: Quest list + Category sector chart
+// MARK: - Medium
 
 struct MediumQuestView: View {
     let entry: DailyAdventureEntry
 
+    private var adventure: DailyAdventure { entry.adventure }
+    private let maxSideQuests = 3
+
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            questColumn
-            if entry.totalCount > 0 {
-                Divider().overlay(Theme.titleDenim.opacity(0.15))
-                chartColumn
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .widgetURL(URL(string: "dailyadventure://today"))
-    }
+        HStack(alignment: .top, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                WidgetDateLabel(date: entry.date)
 
-    // MARK: Quest column
-
-    private var questColumn: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 5) {
-                Image(systemName: "star.fill")
-                    .font(.caption.bold())
-                    .foregroundStyle(entry.adventure.completionLevel.widgetColor)
-                Text("Today's Adventure")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(Color.primary)
-            }
-
-            Divider().overlay(Theme.titleDenim.opacity(0.15))
-
-            if !entry.adventure.hasAnyQuest {
-                Spacer()
-                VStack(alignment: .leading, spacing: 5) {
-                    Image(systemName: "scroll")
-                        .font(.title2)
-                        .foregroundStyle(Theme.titleDenim.opacity(0.3))
-                    Text("No adventure\nset for today")
-                        .font(.caption.bold())
-                        .foregroundStyle(Theme.titleDenim)
+                switch entry.phase {
+                case .empty:
+                    Spacer(minLength: 0)
+                    Text("What's today's adventure?")
+                        .font(.widgetTitle)
+                        .foregroundStyle(Theme.ink)
+                    Spacer(minLength: 0)
+                default:
+                    if !adventure.mainQuest.isEmpty {
+                        mainQuest
+                    }
+                    ForEach(adventure.sideQuests.prefix(maxSideQuests)) { quest in
+                        sideQuestRow(quest)
+                    }
+                    if adventure.sideQuests.count > maxSideQuests {
+                        Text("+ \(adventure.sideQuests.count - maxSideQuests) more")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Theme.inkSecondary)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer()
-            } else {
-                // Main quest
-                if !entry.adventure.mainQuest.isEmpty {
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Image(systemName: "star.fill")
-                            .font(.caption2)
-                            .foregroundStyle(entry.isMainQuestCompleted
-                                ? Theme.goldComplete : Theme.titleDenim.opacity(0.35))
-                        Text(entry.adventure.mainQuest)
-                            .font(.headline)
-                            .foregroundStyle(entry.isMainQuestCompleted
-                                ? Color.primary.opacity(0.45) : Color.primary)
-                            .lineLimit(2)
-                            .strikethrough(entry.isMainQuestCompleted)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            if entry.phase != .empty {
+                VStack(spacing: 6) {
+                    WidgetDayRing(entry: entry, size: 64)
+                    if entry.phase == .complete {
+                        Text("Day complete.")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Theme.goldText)
+                            .multilineTextAlignment(.center)
                     }
                 }
-                // Side quests
-                ForEach(entry.adventure.sideQuests.prefix(3)) { quest in
-                    questRow(quest)
-                }
-                if entry.adventure.sideQuests.count > 3 {
-                    Text("+ \(entry.adventure.sideQuests.count - 3) more")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.titleDenim.opacity(0.5))
-                }
+                .frame(maxHeight: .infinity)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func questRow(_ quest: Quest) -> some View {
+    private var mainQuest: some View {
+        let done = adventure.isMainQuestCompleted
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: Theme.Icons.mainQuest)
+                .font(.caption)
+                .foregroundStyle(done ? Theme.goldComplete : Theme.accent)
+            Text(verbatim: adventure.mainQuest)
+                .font(.widgetQuest)
+                .foregroundStyle(done ? Theme.inkSecondary : Theme.ink)
+                .strikethrough(done, color: Theme.inkSecondary)
+                .lineLimit(2)
+        }
+        .padding(.bottom, 2)
+    }
+
+    private func sideQuestRow(_ quest: Quest) -> some View {
         let done = quest.isCompleted
+        let tint = quest.category?.color ?? Theme.accent
         return HStack(spacing: 6) {
             Image(systemName: done ? "checkmark.circle.fill" : "circle")
                 .font(.footnote)
-                .foregroundStyle(done
-                    ? (quest.category?.color ?? Theme.titleDenim)
-                    : Theme.titleDenim.opacity(0.4))
-            Text(quest.title)
-                .font(.caption.bold())
-                .foregroundStyle(done ? Color.primary.opacity(0.45) : Color.primary)
+                .foregroundStyle(done ? tint : tint.opacity(0.6))
+            Text(verbatim: quest.title)
+                .font(.footnote)
+                .foregroundStyle(done ? Theme.inkSecondary : Theme.ink)
+                .strikethrough(done, color: Theme.inkSecondary)
                 .lineLimit(1)
-                .strikethrough(done)
-            Spacer(minLength: 0)
-            if let cat = quest.category {
-                Image(systemName: cat.icon)
-                    .font(.caption2)
-                    .foregroundStyle(cat.color.opacity(0.65))
-            }
-        }
-    }
-
-    // MARK: Chart column — espelho do DrawingProgressView do app
-
-    private var chartColumn: some View {
-        VStack(spacing: 5) {
-            Spacer(minLength: 0)
-            WidgetCategoryChart(adventure: entry.adventure)
-                .frame(width: 64, height: 64)
-            Text(progressLabel)
-                .font(.system(.caption2, design: .rounded).weight(.semibold))
-                .foregroundStyle(Theme.titleDenim)
-                .multilineTextAlignment(.center)
-            Spacer(minLength: 0)
-        }
-        .frame(width: 72)
-    }
-
-    private var progressLabel: String {
-        switch entry.adventure.completionLevel {
-        case .complete: return "All done!"
-        case .partial:  return "In progress"
-        case .empty:    return "Not started"
-        }
-    }
-}
-
-// MARK: - Category sector chart (mirrors DrawingProgressView)
-
-struct WidgetCategoryChart: View {
-    let adventure: DailyAdventure
-
-    private var workWeight: Double   { max(1.0, Double(adventure.sideQuests.filter { $0.category == .work }.count)) }
-    private var healthWeight: Double { max(1.0, Double(adventure.sideQuests.filter { $0.category == .health }.count)) }
-    private var relWeight: Double    { max(1.0, Double(adventure.sideQuests.filter { $0.category == .relationship }.count)) }
-
-    private func opacity(for completed: Bool) -> Double { completed ? 0.88 : 0.12 }
-
-    var body: some View {
-        ZStack {
-            Chart {
-                SectorMark(angle: .value("Main", 1.0),          innerRadius: .ratio(0.58), angularInset: 1.5)
-                    .foregroundStyle(Theme.titleDenim.opacity(
-                        opacity(for: adventure.isMainQuestCompleted)))
-
-                SectorMark(angle: .value("Work", workWeight),   innerRadius: .ratio(0.58), angularInset: 1.5)
-                    .foregroundStyle(QuestCategory.work.color.opacity(
-                        opacity(for: adventure.sideQuests.contains { $0.category == .work && $0.isCompleted })))
-
-                SectorMark(angle: .value("Health", healthWeight), innerRadius: .ratio(0.58), angularInset: 1.5)
-                    .foregroundStyle(QuestCategory.health.color.opacity(
-                        opacity(for: adventure.sideQuests.contains { $0.category == .health && $0.isCompleted })))
-
-                SectorMark(angle: .value("Rel", relWeight),     innerRadius: .ratio(0.58), angularInset: 1.5)
-                    .foregroundStyle(QuestCategory.relationship.color.opacity(
-                        opacity(for: adventure.sideQuests.contains { $0.category == .relationship && $0.isCompleted })))
-            }
-            .chartLegend(.hidden)
-
-            VStack(spacing: 0) {
-                Text("\(Int(adventure.completionPercentage * 100))%")
-                    .font(.system(.caption, design: .rounded).bold())
-                    .foregroundStyle(Color.primary)
-                Text("done")
-                    .font(.system(.caption2, design: .rounded).weight(.medium))
-                    .foregroundStyle(Color.primary.opacity(0.5))
-            }
         }
     }
 }
@@ -303,10 +195,12 @@ struct WidgetCategoryChart: View {
     DailyQuestWidget()
 } timeline: {
     DailyAdventureEntry.placeholder
+    DailyAdventureEntry(date: .now, adventure: DailyAdventure())
 }
 
 #Preview(as: .systemMedium) {
     DailyQuestWidget()
 } timeline: {
     DailyAdventureEntry.placeholder
+    DailyAdventureEntry(date: .now, adventure: DailyAdventure())
 }

@@ -78,6 +78,7 @@
 		2D5A74AB2FC60FBC002D3EE4 /* Exceptions for "DailyAdventure" folder in "DailyAdventureWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Localizable.xcstrings,
 				Models/AdventureDayBoundary.swift,
 				Models/DailyAdventure.swift,
 				Models/DrawingType.swift,
@@ -86,6 +87,8 @@
 				Services/LegacyDataMigrator.swift,
 				Services/PersistenceController.swift,
 				Theme.swift,
+				Views/Components/DesignSystem.swift,
+				Views/Components/ProgressRing.swift,
 			);
 			target = 2D5A74862FC60D85002D3EE4 /* DailyAdventureWidgetExtension */;
 		};
