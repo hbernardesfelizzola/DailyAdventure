@@ -2,7 +2,8 @@
 //  LockScreenWidget.swift
 //  DailyAdventureWidget
 //
-//  Lock screen widgets — circular, rectangular, and inline (iOS 16+).
+//  Widgets da tela bloqueada — circular, retangular e em linha.
+//  O sistema pinta tudo em uma cor só; o estilo aqui vem da tipografia e dos ícones.
 
 import WidgetKit
 import SwiftUI
@@ -15,8 +16,8 @@ struct LockScreenWidget: Widget {
             LockScreenWidgetView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("Quest Status")
-        .description("Quest completion on your lock screen.")
+        .configurationDisplayName("Quest progress")
+        .description("Today's quests on your Lock Screen.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -38,6 +39,7 @@ struct LockScreenWidgetView: View {
         // Accessory widgets têm pouquíssimo espaço (circular tem ~76pt de diâmetro) — não deixa
         // escalar além do tamanho padrão de Dynamic Type pra não cortar o conteúdo.
         .dynamicTypeSize(.xSmall ... .large)
+        .widgetURL(URL(string: "dailyadventure://today"))
     }
 }
 
@@ -47,18 +49,31 @@ struct CircularView: View {
     let entry: DailyAdventureEntry
 
     var body: some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            VStack(spacing: 1) {
-                Image(systemName: entry.adventure.completionLevel.widgetIcon)
-                    .font(.body.weight(.semibold))
-                if entry.totalCount > 0 {
-                    Text("\(entry.completedCount)/\(entry.totalCount)")
-                        .font(.system(.caption2, design: .rounded).bold())
-                }
+        switch entry.phase {
+        case .empty:
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: "star")
+                    .font(.title3.weight(.semibold))
             }
+            .accessibilityLabel(Text("What's today's adventure?"))
+        case .complete:
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: "star.fill")
+                    .font(.title3.weight(.semibold))
+            }
+            .accessibilityLabel(Text("Day complete."))
+        case .inProgress:
+            Gauge(value: entry.progress) {
+                Image(systemName: "star")
+            } currentValueLabel: {
+                Text(verbatim: "\(entry.completedCount)/\(entry.totalCount)")
+                    .font(.system(.body, design: .rounded).weight(.bold))
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .accessibilityLabel(Text("\(entry.completedCount) of \(entry.totalCount) quests done"))
         }
-        .widgetURL(URL(string: "dailyadventure://today"))
     }
 }
 
@@ -68,24 +83,34 @@ struct RectangularView: View {
     let entry: DailyAdventureEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
+        VStack(alignment: .leading, spacing: 1) {
+            Label {
+                switch entry.phase {
+                case .empty: Text(verbatim: "DailyAdventure")
+                case .inProgress: Text("\(entry.completedCount) of \(entry.totalCount) quests done")
+                case .complete: Text("Day complete.")
+                }
+            } icon: {
                 Image(systemName: entry.adventure.completionLevel.widgetIcon)
-                    .font(.caption2.bold())
-                Text("Daily Adventure")
-                    .font(.caption2.bold())
-                    .lineLimit(1)
             }
-            Text(
-                entry.adventure.mainQuest.isEmpty
-                    ? "Set today's quest →"
-                    : entry.adventure.mainQuest
-            )
-            .font(.caption)
+            .font(.caption.weight(.semibold))
+            .lineLimit(1)
+
+            Group {
+                if entry.adventure.mainQuest.isEmpty {
+                    if entry.phase == .empty {
+                        Text("What's today's adventure?")
+                    } else if let next = entry.spotlight {
+                        Text(verbatim: next.title)
+                    }
+                } else {
+                    Text(verbatim: entry.adventure.mainQuest)
+                }
+            }
+            .font(.serif(.headline, weight: .semibold))
             .lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .widgetURL(URL(string: "dailyadventure://today"))
     }
 }
 
@@ -96,17 +121,17 @@ struct InlineView: View {
 
     var body: some View {
         Label {
-            if entry.adventure.mainQuest.isEmpty {
-                Text("Start your adventure")
-            } else if entry.totalCount == 0 {
-                Text(entry.adventure.mainQuest)
-            } else {
-                Text("\(entry.completedCount)/\(entry.totalCount) quests done")
+            switch entry.phase {
+            case .empty:
+                Text("What's today's adventure?")
+            case .complete:
+                Text("Day complete.")
+            case .inProgress:
+                Text("\(entry.completedCount) of \(entry.totalCount) quests done")
             }
         } icon: {
             Image(systemName: entry.adventure.completionLevel.widgetIcon)
         }
-        .widgetURL(URL(string: "dailyadventure://today"))
     }
 }
 
